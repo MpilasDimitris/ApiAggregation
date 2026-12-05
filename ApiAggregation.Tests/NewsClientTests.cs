@@ -1,4 +1,5 @@
 ﻿using ApiAggregation.Api.Clients;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
@@ -31,7 +32,8 @@ namespace ApiAggregation.Tests
                 .AddInMemoryCollection(settings)
                 .Build();
 
-            var client = new NewsClient(httpClient, configuration);
+            using var cache = new MemoryCache(new MemoryCacheOptions());
+            var client = new NewsClient(httpClient, configuration, cache);
 
             var articles = await client.SearchAsync("Athens Greece", CancellationToken.None);
 
@@ -47,6 +49,14 @@ namespace ApiAggregation.Tests
                     new DateTimeOffset(2026, 12, 1, 10, 0, 0, TimeSpan.Zero),
                     article.PublishedAt);
             }
+            var cachedArticles = await client.SearchAsync(" Athens Greece ", CancellationToken.None);
+
+            Assert.Equal(expectedCount, cachedArticles.Count);
+            Assert.Equal(1, handler.CallCount);
+
+            // Different term: send a new request.
+            await client.SearchAsync("Thessaloniki", CancellationToken.None);
+            Assert.Equal(2, handler.CallCount);
         }
 
         private class NewsResponseHandler : HttpMessageHandler
@@ -54,6 +64,7 @@ namespace ApiAggregation.Tests
             private readonly string _json;
 
             public string Query { get; private set; } = string.Empty;
+            public int CallCount { get; private set; }
             public string? ApiKey { get; private set; }
 
             public NewsResponseHandler(string json)
@@ -65,6 +76,7 @@ namespace ApiAggregation.Tests
                 HttpRequestMessage request,
                 CancellationToken cancellationToken)
             {
+                CallCount++;
                 Query = request.RequestUri!.Query;
                 ApiKey = request.Headers.GetValues("X-Api-Key").Single();
 
