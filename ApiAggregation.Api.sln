@@ -5,6 +5,11 @@ VisualStudioVersion = 17.13.35806.99 d17.13
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ApiAggregation.Api", "ApiAggregation.Api\ApiAggregation.Api.csproj", "{F51192B3-F464-4E60-B427-836AB7582974}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ApiAggregation.Tests", "ApiAggregation.Tests\ApiAggregation.Tests.csproj", "{CFC0AF48-3A18-47C4-8DBD-ADAD51D3BAC0}"
+	ProjectSection(ProjectDependencies) = postProject
+		{F51192B3-F464-4E60-B427-836AB7582974} = {F51192B3-F464-4E60-B427-836AB7582974}
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -15,6 +20,10 @@ Global
 		{F51192B3-F464-4E60-B427-836AB7582974}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{F51192B3-F464-4E60-B427-836AB7582974}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{F51192B3-F464-4E60-B427-836AB7582974}.Release|Any CPU.Build.0 = Release|Any CPU
+		{CFC0AF48-3A18-47C4-8DBD-ADAD51D3BAC0}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CFC0AF48-3A18-47C4-8DBD-ADAD51D3BAC0}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CFC0AF48-3A18-47C4-8DBD-ADAD51D3BAC0}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CFC0AF48-3A18-47C4-8DBD-ADAD51D3BAC0}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
