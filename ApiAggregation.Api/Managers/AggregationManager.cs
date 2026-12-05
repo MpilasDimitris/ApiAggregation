@@ -28,8 +28,7 @@ namespace ApiAggregation.Api.Managers
             var includeWeather = latitude.HasValue && longitude.HasValue;
             var includeNews = !string.IsNullOrWhiteSpace(searchTerm);
 
-            var countryTask = _countryClient.GetCountryAsync(
-                countryCode.ToUpperInvariant(), cancellationToken);
+            var countryTask = TryGetCountryAsync(countryCode, cancellationToken);
 
             var weatherTask = latitude is decimal lat && longitude is decimal lon
                 ? TryGetWeatherAsync(lat, lon, cancellationToken)
@@ -41,12 +40,21 @@ namespace ApiAggregation.Api.Managers
 
             await Task.WhenAll(countryTask, weatherTask, newsTask);
 
+            var countryResult = await countryTask;
+
             var result = new AggregationResponse
             {
-                Country = await countryTask,
+                Country = countryResult.Country,
                 Weather = await weatherTask,
                 News = await newsTask
             };
+
+            result.HasSuccessfulProvider = countryResult.Succeeded || result.Weather is not null || result.News is not null;
+
+            if (!countryResult.Succeeded)
+            {
+                result.Warnings.Add("Country data is currently unavailable.");
+            }
 
             if (result.News is not null)
             {
@@ -109,6 +117,32 @@ namespace ApiAggregation.Api.Managers
             }
 
             return null;
+        }
+
+        private async Task<(CountryInfo? Country, bool Succeeded)> TryGetCountryAsync(string countryCode, CancellationToken cancellationToken)
+        {
+            try
+            {
+                var country = await _countryClient.GetCountryAsync(
+                    countryCode.ToUpperInvariant(), cancellationToken);
+
+                return (country, true);
+            }
+            catch (HttpRequestException ex) when (!cancellationToken.IsCancellationRequested)
+            {
+                _logger.LogWarning("World Bank request failed. HTTP status: {StatusCode}",
+                    (int?)ex.StatusCode);
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                _logger.LogWarning("World Bank request timed out.");
+            }
+            catch (JsonException)
+            {
+                _logger.LogWarning("World Bank returned an unreadable country response.");
+            }
+
+            return (null, false);
         }
     }
 }

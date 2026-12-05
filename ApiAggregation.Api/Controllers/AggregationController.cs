@@ -34,6 +34,11 @@ namespace ApiAggregation.Api.Controllers
             var result = await _manager.GetAsync(
                  countryCode, latitude, longitude, searchTerm, publishedFrom, newsOrder ?? "newest", cancellationToken);
 
+            if (!result.HasSuccessfulProvider)
+            {
+                return StatusCode(StatusCodes.Status503ServiceUnavailable, result);
+            }
+
             return Ok(result);
         }
     }
