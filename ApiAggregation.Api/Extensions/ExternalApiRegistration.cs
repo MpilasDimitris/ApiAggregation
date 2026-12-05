@@ -1,12 +1,12 @@
 ﻿using ApiAggregation.Api.Clients;
+using ApiAggregation.Api.Handlers;
+using ApiAggregation.Api.Repositories;
 
 namespace ApiAggregation.Api.Extensions
 {
     public static class ExternalApiRegistration
     {
-        public static IServiceCollection AddExternalApiClients(
-            this IServiceCollection services,
-            IConfiguration configuration)
+        public static IServiceCollection AddExternalApiClients(this IServiceCollection services, IConfiguration configuration)
         {
             var baseUrl = configuration["ExternalApis:WorldBank:BaseUrl"];
 
@@ -21,7 +21,8 @@ namespace ApiAggregation.Api.Extensions
             {
                 client.BaseAddress = baseAddress;
                 client.Timeout = TimeSpan.FromSeconds(5);
-            });
+            }).AddHttpMessageHandler(sp => new ProviderStatisticsHandler(
+                "country", sp.GetRequiredService<RequestStatisticsRepository>()));
 
             var weatherUrl = configuration["ExternalApis:OpenWeather:BaseUrl"];
 
@@ -36,8 +37,9 @@ namespace ApiAggregation.Api.Extensions
             {
                 client.BaseAddress = weatherAddress;
                 client.Timeout = TimeSpan.FromSeconds(5);
-            })
-            .RemoveAllLoggers();
+            }).RemoveAllLoggers()
+                .AddHttpMessageHandler(sp => new ProviderStatisticsHandler(
+                    "weather", sp.GetRequiredService<RequestStatisticsRepository>()));
 
             var newsUrl = configuration["ExternalApis:NewsApi:BaseUrl"];
 
@@ -53,7 +55,10 @@ namespace ApiAggregation.Api.Extensions
                 client.BaseAddress = newsAddress;
                 client.Timeout = TimeSpan.FromSeconds(5);
                 client.DefaultRequestHeaders.UserAgent.ParseAdd("ApiAggregation/1.0");
-            });
+            }).AddHttpMessageHandler(sp => new ProviderStatisticsHandler(
+                "news", sp.GetRequiredService<RequestStatisticsRepository>()));
+
+            services.AddSingleton<RequestStatisticsRepository>();
 
             return services;
         }
