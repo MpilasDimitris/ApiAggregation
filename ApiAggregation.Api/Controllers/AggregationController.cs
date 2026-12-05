@@ -18,10 +18,19 @@ namespace ApiAggregation.Api.Controllers
 
         [HttpGet]
         public async Task<ActionResult<AggregationResponse>> Get(
-            [FromQuery, Required, RegularExpression("^[A-Za-z]{2}$")] string countryCode,
-            CancellationToken cancellationToken)
+        [FromQuery, Required, RegularExpression("^[A-Za-z]{2}$")] string countryCode,
+        [FromQuery, Range(-90, 90)] decimal? latitude,
+        [FromQuery, Range(-180, 180)] decimal? longitude,
+        CancellationToken cancellationToken)
         {
-            var result = await _manager.GetAsync(countryCode, cancellationToken);
+            if (latitude.HasValue != longitude.HasValue)
+            {
+                return BadRequest("Provide both latitude and longitude.");
+            }
+
+            var result = await _manager.GetAsync(
+                countryCode, latitude, longitude, cancellationToken);
+
             return Ok(result);
         }
     }

@@ -23,6 +23,22 @@ namespace ApiAggregation.Api.Extensions
                 client.Timeout = TimeSpan.FromSeconds(5);
             });
 
+            var weatherUrl = configuration["ExternalApis:OpenWeather:BaseUrl"];
+
+            if (!Uri.TryCreate(weatherUrl, UriKind.Absolute, out var weatherAddress) ||
+                weatherAddress.Scheme != Uri.UriSchemeHttps)
+            {
+                throw new InvalidOperationException(
+                    "ExternalApis:OpenWeather:BaseUrl must be an absolute HTTPS URL.");
+            }
+
+            services.AddHttpClient<WeatherClient>(client =>
+            {
+                client.BaseAddress = weatherAddress;
+                client.Timeout = TimeSpan.FromSeconds(5);
+            })
+            .RemoveAllLoggers();
+
             return services;
         }
     }
