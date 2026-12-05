@@ -1,4 +1,5 @@
 ﻿using ApiAggregation.Api.Clients;
+using Microsoft.Extensions.Caching.Memory;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -20,7 +21,8 @@ namespace ApiAggregation.Tests
                 BaseAddress = new Uri("https://example.test/")
             };
 
-            var client = new CountryClient(httpClient);
+            using var cache = new MemoryCache(new MemoryCacheOptions());
+            var client = new CountryClient(httpClient, cache);
 
             // Act
             var country = await client.GetCountryAsync("GR", CancellationToken.None);
@@ -39,11 +41,11 @@ namespace ApiAggregation.Tests
         {
             public HttpMethod? RequestMethod { get; private set; }
             public string? RequestPath { get; private set; }
+            public int CallCount { get; private set; }
 
-            protected override Task<HttpResponseMessage> SendAsync(
-                HttpRequestMessage request,
-                CancellationToken cancellationToken)
+            protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
             {
+                CallCount++;
                 RequestMethod = request.Method;
                 RequestPath = request.RequestUri?.PathAndQuery;
 
@@ -68,6 +70,27 @@ namespace ApiAggregation.Tests
 
                 return Task.FromResult(response);
             }
+        }
+
+        [Fact]
+        public async Task GetCountryAsync_ReusesCachedCountry_ForTheSameCode()
+        {
+            var handler = new GreeceResponseHandler();
+
+            using var httpClient = new HttpClient(handler)
+            {
+                BaseAddress = new Uri("https://example.test/")
+            };
+            using var cache = new MemoryCache(new MemoryCacheOptions());
+
+            var client = new CountryClient(httpClient, cache);
+
+            var first = await client.GetCountryAsync("gr", CancellationToken.None);
+            var second = await client.GetCountryAsync("GR", CancellationToken.None);
+
+            Assert.Equal("Greece", first?.Name);
+            Assert.Equal("Greece", second?.Name);
+            Assert.Equal(1, handler.CallCount);
         }
     }
 }
