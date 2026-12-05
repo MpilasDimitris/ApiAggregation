@@ -39,6 +39,22 @@ namespace ApiAggregation.Api.Extensions
             })
             .RemoveAllLoggers();
 
+            var newsUrl = configuration["ExternalApis:NewsApi:BaseUrl"];
+
+            if (!Uri.TryCreate(newsUrl, UriKind.Absolute, out var newsAddress) ||
+                newsAddress.Scheme != Uri.UriSchemeHttps)
+            {
+                throw new InvalidOperationException(
+                    "ExternalApis:NewsApi:BaseUrl must be an absolute HTTPS URL.");
+            }
+
+            services.AddHttpClient<NewsClient>(client =>
+            {
+                client.BaseAddress = newsAddress;
+                client.Timeout = TimeSpan.FromSeconds(5);
+                client.DefaultRequestHeaders.UserAgent.ParseAdd("ApiAggregation/1.0");
+            });
+
             return services;
         }
     }

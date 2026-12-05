@@ -21,6 +21,7 @@ namespace ApiAggregation.Api.Controllers
         [FromQuery, Required, RegularExpression("^[A-Za-z]{2}$")] string countryCode,
         [FromQuery, Range(-90, 90)] decimal? latitude,
         [FromQuery, Range(-180, 180)] decimal? longitude,
+        [FromQuery, StringLength(100)] string? searchTerm,
         CancellationToken cancellationToken)
         {
             if (latitude.HasValue != longitude.HasValue)
@@ -29,7 +30,7 @@ namespace ApiAggregation.Api.Controllers
             }
 
             var result = await _manager.GetAsync(
-                countryCode, latitude, longitude, cancellationToken);
+                 countryCode, latitude, longitude, searchTerm, cancellationToken);
 
             return Ok(result);
         }
