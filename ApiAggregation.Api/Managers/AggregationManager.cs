@@ -23,7 +23,7 @@ namespace ApiAggregation.Api.Managers
             _newsClient = newsClient;
         }
 
-        public async Task<AggregationResponse> GetAsync(string countryCode, decimal? latitude, decimal? longitude, string? searchTerm, CancellationToken cancellationToken)
+        public async Task<AggregationResponse> GetAsync(string countryCode, decimal? latitude, decimal? longitude, string? searchTerm, DateTimeOffset? publishedFrom, string newsOrder, CancellationToken cancellationToken)
         {
             var includeWeather = latitude.HasValue && longitude.HasValue;
             var includeNews = !string.IsNullOrWhiteSpace(searchTerm);
@@ -47,6 +47,11 @@ namespace ApiAggregation.Api.Managers
                 Weather = await weatherTask,
                 News = await newsTask
             };
+
+            if (result.News is not null)
+            {
+                result.News = NewsArticleQuery.Apply(result.News, publishedFrom, newsOrder);
+            }
 
             if (includeWeather && result.Weather is null)
             {

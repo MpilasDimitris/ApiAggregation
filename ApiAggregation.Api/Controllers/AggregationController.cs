@@ -22,6 +22,8 @@ namespace ApiAggregation.Api.Controllers
         [FromQuery, Range(-90, 90)] decimal? latitude,
         [FromQuery, Range(-180, 180)] decimal? longitude,
         [FromQuery, StringLength(100)] string? searchTerm,
+        [FromQuery] DateTimeOffset? publishedFrom,
+        [FromQuery, RegularExpression("^(newest|oldest)$")] string? newsOrder,
         CancellationToken cancellationToken)
         {
             if (latitude.HasValue != longitude.HasValue)
@@ -30,7 +32,7 @@ namespace ApiAggregation.Api.Controllers
             }
 
             var result = await _manager.GetAsync(
-                 countryCode, latitude, longitude, searchTerm, cancellationToken);
+                 countryCode, latitude, longitude, searchTerm, publishedFrom, newsOrder ?? "newest", cancellationToken);
 
             return Ok(result);
         }
