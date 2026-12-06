@@ -34,8 +34,7 @@ namespace ApiAggregation.Api.Clients
             response.EnsureSuccessStatusCode();
 
             using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
-            using var document = await JsonDocument.ParseAsync(
-                stream, cancellationToken: cancellationToken);
+            using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
 
             var root = document.RootElement;
 

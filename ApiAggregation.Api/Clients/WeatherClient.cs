@@ -44,7 +44,17 @@ namespace ApiAggregation.Api.Clients
             using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
             using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
 
-            var temperature = document.RootElement.GetProperty("main").GetProperty("temp").GetDecimal();
+            var root = document.RootElement;
+
+            if (root.ValueKind != JsonValueKind.Object ||
+                !root.TryGetProperty("main", out var main) ||
+                main.ValueKind != JsonValueKind.Object ||
+                !main.TryGetProperty("temp", out var temp) ||
+                temp.ValueKind != JsonValueKind.Number ||
+                !temp.TryGetDecimal(out var temperature))
+            {
+                throw new JsonException("OpenWeather response is missing a valid main.temp value.");
+            }
 
             var weather = new WeatherInfo { TemperatureCelsius = temperature };
 

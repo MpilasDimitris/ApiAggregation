@@ -53,6 +53,47 @@ namespace ApiAggregation.Tests
             }
         }
 
+        [Fact]
+        public async Task Get_WhenWeatherResponseHasNoTemperature_ReturnsCountryWithWarning()
+        {
+            // Arrange
+            using var original = new WebApplicationFactory<Program>();
+            using var factory = original.WithWebHostBuilder(builder =>
+            {
+                builder.UseSetting("ExternalApis:OpenWeather:ApiKey", "test-key");
+
+                builder.ConfigureTestServices(services =>
+                {
+                    services.AddHttpClient<CountryClient>()
+                        .ConfigurePrimaryHttpMessageHandler(() => new StubHandler(
+                            HttpStatusCode.OK,
+                            """[{},[{"iso2Code":"GR","name":"Greece","capitalCity":"Athens"}]]"""));
+
+                    services.AddHttpClient<WeatherClient>()
+                        .ConfigurePrimaryHttpMessageHandler(() => new StubHandler(
+                            HttpStatusCode.OK, "{}"));
+                });
+            });
+
+            using var client = factory.CreateClient();
+
+            // Act
+            using var response = await client.GetAsync(
+                "/api/aggregation?countryCode=GR&latitude=37.98&longitude=23.72");
+
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+            using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            var body = json.RootElement;
+
+            Assert.Equal("Greece", body.GetProperty("country").GetProperty("name").GetString());
+            Assert.Equal(JsonValueKind.Null, body.GetProperty("weather").ValueKind);
+            Assert.Contains(
+                "Weather data is currently unavailable.",
+                body.GetProperty("warnings").EnumerateArray().Select(w => w.GetString()));
+        }
+
         private sealed class StubHandler : HttpMessageHandler
         {
             private readonly HttpStatusCode _status;

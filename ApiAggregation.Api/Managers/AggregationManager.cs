@@ -94,6 +94,11 @@ namespace ApiAggregation.Api.Managers
                 _logger.LogWarning("OpenWeather request timed out.");
                 return null;
             }
+            catch (JsonException)
+            {
+                _logger.LogWarning("OpenWeather returned an unreadable weather response.");
+                return null;
+            }
         }
 
         private async Task<List<NewsArticle>?> TryGetNewsAsync(string searchTerm, CancellationToken cancellationToken)
