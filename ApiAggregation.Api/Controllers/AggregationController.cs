@@ -2,11 +2,13 @@
 using ApiAggregation.Api.Models;
 using Microsoft.AspNetCore.Mvc;
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Authorization;
 
 namespace ApiAggregation.Api.Controllers
 {
     [ApiController]
     [Route("api/aggregation")]
+    [Authorize]
     public class AggregationController : ControllerBase
     {
         private readonly AggregationManager _manager;

@@ -32,10 +32,13 @@ namespace ApiAggregation.Tests
                     services.AddHttpClient<NewsClient>()
                         .ConfigurePrimaryHttpMessageHandler(() =>
                             new StubHandler(HttpStatusCode.OK, """{"articles":[]}"""));
+
+                    TestJwt.Configure(services);
                 });
             });
 
             using var client = factory.CreateClient();
+            TestJwt.Authorize(client);
             using var response = await client.GetAsync(path);
             using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
 
@@ -72,10 +75,13 @@ namespace ApiAggregation.Tests
                     services.AddHttpClient<WeatherClient>()
                         .ConfigurePrimaryHttpMessageHandler(() => new StubHandler(
                             HttpStatusCode.OK, "{}"));
+
+                    TestJwt.Configure(services);
                 });
             });
 
             using var client = factory.CreateClient();
+            TestJwt.Authorize(client);
 
             // Act
             using var response = await client.GetAsync(

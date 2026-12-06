@@ -1,10 +1,12 @@
 ﻿using ApiAggregation.Api.Repositories;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace ApiAggregation.Api.Controllers
 {
     [ApiController]
     [Route("api/statistics")]
+    [Authorize]
     public class StatisticsController : ControllerBase
     {
         private readonly RequestStatisticsRepository _repository;

@@ -22,10 +22,13 @@ namespace ApiAggregation.Tests
                 {
                     services.AddHttpClient<CountryClient>()
                         .ConfigurePrimaryHttpMessageHandler(() => new GreeceHandler());
+
+                    TestJwt.Configure(services);
                 });
             });
 
             using var client = factory.CreateClient();
+            TestJwt.Authorize(client);
             const string path = "/api/aggregation?countryCode=GR";
 
             var first = await client.GetFromJsonAsync<JsonElement>(path);
